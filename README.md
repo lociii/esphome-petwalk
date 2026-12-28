@@ -1,14 +1,17 @@
 # ESPHome setup for petWALK pet doors
 
-[!NOTE]
-This is an independent, unofficial project and is not affiliated with, endorsed by, or supported by either petWALK or the ESPHome project.
+> [!NOTE]
+> This is an independent, unofficial project and is not affiliated with, endorsed by, or supported by either petWALK or the ESPHome project.
 
-[!IMPORTANT]
-The protocol analysis and source code of this project is provided "AS IS", without warranty of any kind. Use of them are entirely at your own risk. To the extent permitted by applicable law, the authors and contributors accept no responsibility or liability for any damage, loss, injury or other consequences arising from their use, modification or distribution.
+> [!WARNING]
+> The protocol analysis and source code of this project is provided "AS IS", without warranty of any kind. Use of them are entirely at your own risk. To the extent permitted by applicable law, the authors and contributors accept no responsibility or liability for any damage, loss, injury or other consequences arising from their use, modification or distribution.
+> 
+> Connecting third-party hardware to your petWALK pet door without prior approval from the manufacturer is prohibited by the [official petWALK installation manual](https://cdn.shopify.com/s/files/1/0624/2517/0098/files/Installation-Manual-4.2-EN_web.pdf) and may affect  your warranty coverage.
+> Any damage resulting from the use of this project may be excluded from warranty coverage. Use at your own risk.
 
-[!IMPORTANT]
-Any commercialization of the findings and conclusions in this repository are NOT endorsed. \
-petWALK doors are great products. Support their company!
+> [!IMPORTANT]
+> Any commercialization of the findings and conclusions in this repository are NOT endorsed. \
+> petWALK doors are great products. Support their company!
 
 ## petWALK doors
 
