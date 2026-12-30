@@ -1,0 +1,166 @@
+substitutions:
+  petwalk_ref: main
+  petwalk_rx_pin: GPIO44
+  petwalk_tx_pin: GPIO43
+  petwalk_query_only: "true"
+
+esphome:
+  min_version: 2026.12.0
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/lociii/esphome-petwalk.git
+      ref: ${petwalk_ref}
+      path: esphome/components
+    components: [petwalk_uart]
+
+uart:
+  - id: petwalk_bus
+    rx_pin: ${petwalk_rx_pin}
+    tx_pin: ${petwalk_tx_pin}
+    baud_rate: 19200
+    data_bits: 8
+    parity: NONE
+    stop_bits: 1
+    rx_buffer_size: 512
+
+petwalk_uart:
+  id: ${id}
+  uart_id: petwalk_bus
+  query_only: ${petwalk_query_only}
+
+cover:
+  - platform: template
+    name: None  # this is intentional to force Home Assistant to use this as the primary entity of the device
+    device_class: door
+    internal: ${petwalk_query_only}
+    optimistic: false
+    assumed_state: true
+    restore_mode: NO_RESTORE
+    lambda: |-
+      switch (id(${id}).position()) {
+        case 0:
+          return esphome::cover::COVER_OPEN;
+        case 1:
+          return esphome::cover::COVER_CLOSED;
+        default:
+          return {};
+      }
+    open_action:
+      - lambda: id(${id}).request_position(true);
+    close_action:
+      - lambda: id(${id}).request_position(false);
+
+binary_sensor:
+  - platform: template
+    name: Door UART connected
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return id(${id}).online();
+
+text_sensor:
+  - platform: template
+    name: Door position
+    update_interval: 1s
+    lambda: return std::string(id(${id}).position_text());
+  - platform: template
+    name: Operating mode
+    update_interval: 2s
+    lambda: return std::string(id(${id}).mode_text());
+  - platform: template
+    name: Feature mask
+    entity_category: diagnostic
+    update_interval: 5s
+    lambda: return id(${id}).features_text();
+  - platform: template
+    name: Entry start
+    update_interval: 5s
+    lambda: return id(${id}).schedule_time(0x06);
+  - platform: template
+    name: Entry end
+    update_interval: 5s
+    lambda: return id(${id}).schedule_time(0x07);
+  - platform: template
+    name: Exit start
+    update_interval: 5s
+    lambda: return id(${id}).schedule_time(0x08);
+  - platform: template
+    name: Exit end
+    update_interval: 5s
+    lambda: return id(${id}).schedule_time(0x09);
+  - platform: template
+    name: Bootloader version
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: return id(${id}).bootloader_version();
+  - platform: template
+    name: Door firmware version
+    entity_category: diagnostic
+    update_interval: 10s
+    lambda: return id(${id}).firmware_version();
+  - platform: template
+    name: Last opening trigger
+    update_interval: 1s
+    lambda: return std::string(id(${id}).opening_trigger());
+  - platform: template
+    name: Last opening code
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: return id(${id}).opening_code();
+  - platform: template
+    name: Last opening RFID slot
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: return id(${id}).rfid_slot();
+  - platform: template
+    name: Last movement request
+    entity_category: diagnostic
+    internal: ${petwalk_query_only}
+    update_interval: 1s
+    lambda: return std::string(id(${id}).movement_status());
+
+sensor:
+  - platform: template
+    name: Dusk sensitivity
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(${id}).parameter(0x00);
+  - platform: template
+    name: Opening duration
+    unit_of_measurement: s
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(${id}).parameter(0x01);
+  - platform: template
+    name: Inside motion sensitivity
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(${id}).parameter(0x02);
+  - platform: template
+    name: Outside motion sensitivity
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(${id}).parameter(0x03);
+  - platform: template
+    name: Rain sensitivity
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(${id}).parameter(0x04);
+  - platform: template
+    name: Opening angle setting
+    unit_of_measurement: "%"
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(${id}).parameter(0x05);
+  - platform: template
+    name: Sound level
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(${id}).parameter(0x0A);
+  - platform: template
+    name: UART errors since boot
+    entity_category: diagnostic
+    accuracy_decimals: 0
+    update_interval: 5s
+    lambda: return id(${id}).errors();

@@ -34,7 +34,7 @@ All hexadecimal byte sequences below are complete frames unless explicitly indic
 
 ## 1. Hardware and connector pinout
 
-The CLB-02 module has two connections to the main controller: a two-pin power connector at the top in the original PCB front-view photograph, and a four-position data connector on the left. Pin numbering and left/right labels below follow the measurement orientation used by the owner; do not infer a keyed plug's orientation or a different PCB revision from this description.
+The control module has two connections to the main controller: a two-pin power connector at the top in the original PCB front-view photograph, and a four-position data connector on the left. Pin numbering and left/right labels below follow the measurement orientation used by the owner; do not infer a keyed plug's orientation or a different PCB revision from this description.
 
 ### 1.1 Power connector
 
@@ -47,16 +47,16 @@ Continuity was observed between the left power pin and data pin 2. Supply curren
 
 ### 1.2 Data connector
 
-| Pin | Signal from door perspective | Signal from CLB-02 perspective | Logic analyzer | Proposed ESP32 connection |
+| Pin | Signal from door perspective | Signal from control module perspective | Logic analyzer | Proposed ESP32 connection |
 |---:|---|---|---|---|
 | 1 | NC (not connected) | NC | — | Leave disconnected |
 | 2 | GND | GND | Common ground | GND |
-| 3 | TX | RX | CH2 / D2 | RX (example GPIO16) |
-| 4 | RX | TX | CH0 / D0 | TX (example GPIO17) |
+| 3 | TX | RX | CH2 / D2 | RX (example GPIO44) |
+| 4 | RX | TX | CH0 / D0 | TX (example GPIO43) |
 
 Measured DC levels relative to confirmed GND:
 
-| Data pin | Connected, door powered | CLB-02 side, data cable disconnected | Door cable side, data cable disconnected |
+| Data pin | Connected, door powered | control module side, data cable disconnected | Door cable side, data cable disconnected |
 |---:|---:|---:|---:|
 | 1 | Not measured; reported NC | Not measured | Not measured |
 | 2 | Ground | Ground reference | Ground reference |
@@ -68,15 +68,15 @@ No continuity to the supply voltage was reported for the data pins; no useful re
 ```text
               Main door controller         Connectivity replacement
 
-Data pin 3    TX (D2)  ------------------> RX  (e.g. GPIO16)
-Data pin 4    RX (D0)  <------------------ TX  (e.g. GPIO17)
+Data pin 3    TX (D2)  ------------------> RX  (e.g. GPIO44)
+Data pin 4    RX (D0)  <------------------ TX  (e.g. GPIO43)
 Data pin 2    GND      ------------------- GND
 Data pin 1    NC                           NC
 
 Power cable   +24 V / GND ---- suitable DC/DC converter ---- ESP32 supply*
 ```
 
-*The ESP32-WROOM-32 DevKit pin choices are examples, not mandatory. Verify the exact board's input voltage and pin assignments, supply capacity and suitable conversion/protection. Do not apply 24 V to an ESP32 or its GPIO pins. For initial tests, use a suitable separately regulated supply and common signal ground, with backfeeding prevented. Disconnect power before changing connectors. Never allow the CLB-02 and replacement to drive the same UART simultaneously. Connector series, mating housing, pin pitch and electrical protection remain unidentified.
+*The ESP32-WROOM-32 DevKit pin choices are examples, not mandatory. Verify the exact board's input voltage and pin assignments, supply capacity and suitable conversion/protection. Do not apply 24 V to an ESP32 or its GPIO pins. For initial tests, use a suitable separately regulated supply and common signal ground, with backfeeding prevented. Disconnect power before changing connectors. Never allow the control module and replacement to drive the same UART simultaneously. Connector series, mating housing, pin pitch and electrical protection remain unidentified.
 
 ## 2. UART transport and framing
 
@@ -88,8 +88,8 @@ Power cable   +24 V / GND ---- suitable DC/DC converter ---- ESP32 supply*
 | Framing | 8 data bits, no parity, 1 stop bit (8N1) |
 | Signal polarity | Non-inverted, idle high |
 | UART bit order | Least-significant bit first within each byte |
-| Request direction | CLB-02 → door, data pin 4 / analyzer D0 |
-| Reply direction | Door → CLB-02, data pin 3 / analyzer D2 |
+| Request direction | control module → door, data pin 4 / analyzer D0 |
+| Reply direction | Door → control module, data pin 3 / analyzer D2 |
 | Application payload byte order | Big-endian for observed multibyte numeric fields |
 | Flow control | No separate flow-control signals observed |
 | Transaction model | Client-initiated request followed by reply with matching command ID |
@@ -525,7 +525,7 @@ All listed frames are valid captured packets, not newly inferred operations. A n
 
 `0xB9` is unusual in returning a single zero byte rather than u32 zero. `0x7C` was seen with arguments 2 and 4; `0x8C` with argument 3. Other unresolved selectors/arguments belong to the partially decoded commands in sections 5–8. RFID registration/deletion, actual transponder UID, detailed per-pet policy, live sensor measurements, physical position/angle, fault/obstruction report commands and general error codes have not been decoded.
 
-The LED brightness control in the original app adjusts the LED on the CLB-02 itself; the three captured brightness changes have no door configuration writes. It is intentionally excluded from the door command map.
+The LED brightness control in the original app adjusts the LED on the control module itself; the three captured brightness changes have no door configuration writes. It is intentionally excluded from the door command map.
 
 ## 11. Client implementation guidance
 

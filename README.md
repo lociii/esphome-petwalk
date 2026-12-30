@@ -33,6 +33,34 @@ The assumption was quickly verified with a [USB logic analyzer](https://www.amaz
 
 As soon as all events were captured and properly labelled, the agent could easily reverse engineer the protocol. A full description is available in the [protocol documentation](./PROTOCOL.md).
 
+## ESPHome configuration
+
+Copy [`esphome/petwalk.yaml`](./esphome/petwalk.yaml) into your ESPHome configuration directory. It fetches the petWALK package and UART component from GitHub. Use ESPHome 2026.12 or newer and add `wifi_ssid`, `wifi_password`, and `api_encryption_key` to your ESPHome `secrets.yaml`. The example uses a classic ESP32 DevKit (`esp32dev`).
+
+To add petWALK to an existing ESPHome node, merge this into its YAML and keep its existing board, network, and API configuration:
+
+```yaml
+substitutions:
+  petwalk_ref: main
+  petwalk_rx_pin: GPIO43
+  petwalk_tx_pin: GPIO44
+  petwalk_query_only: "true"
+
+packages:
+  petwalk:
+    url: https://github.com/lociii/esphome-petwalk.git
+    ref: ${petwalk_ref}
+    files: [esphome/petwalk-package.yaml]
+```
+
+Set `petwalk_ref` to a tag or commit that contains the package to pin both the YAML and the UART component to that revision. If your node already defines a UART, use list syntax under `uart:` so ESPHome can merge it with the package's UART.
+
+With the original petWALK.control disconnected, connect door data pin 3 (TX) to ESP32 GPIO44 (RX), data pin 4 (RX) to GPIO43 (TX), and data pin 2 (GND) to ESP32 GND. Check the [connector orientation and power notes](./PROTOCOL.md#1-hardware-and-connector-pinout) first. Use a regulated supply; the door's 24 V must never go directly to the ESP32.
+
+Start with `petwalk_query_only: "true"`. Check that **Door UART connected** is on and **Door position** follows the door's native controls. The config also reads the operating mode, feature mask, indexed settings, firmware versions, and the reported trigger for observed openings. An RFID direction describes the controller-reported opening trigger; it does not establish that a pet passed through.
+
+After confirming status reads on your hardware, set `petwalk_query_only: "false"` and rebuild to expose the Open/Close cover. Each action checks the current endpoint before sending at most one toggle. The cover retains its last endpoint during movement or a link loss; use **Door position** for live status. Settings are read-only.
+
 ## Legal remarks
 
 As of 2026-12-27
