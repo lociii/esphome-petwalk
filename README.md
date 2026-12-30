@@ -53,6 +53,7 @@ packages:
   petwalk:
     url: https://github.com/lociii/esphome-petwalk.git
     ref: ${petwalk_ref}
+    refresh: always
     files: [esphome/petwalk-package.yaml]
 ```
 
@@ -60,7 +61,7 @@ Set `petwalk_ref` to a tag or commit that contains the package to pin both the Y
 
 With the original petWALK.control disconnected, connect door data pin 3 (TX) to ESP32 GPIO44 (RX), data pin 4 (RX) to GPIO43 (TX), and data pin 2 (GND) to ESP32 GND. Check the [connector orientation and power notes](./PROTOCOL.md#1-hardware-and-connector-pinout) first. Use a regulated supply; the door's 24 V must never go directly to the ESP32.
 
-Start with `petwalk_query_only: "true"`. Check that **Door UART connected** is on and **Door position** follows the door's native controls. The config also reads the operating mode, feature mask, indexed settings, firmware versions, and the reported trigger for observed openings. An RFID direction describes the controller-reported opening trigger; it does not establish that a pet passed through.
+Start with `petwalk_query_only: "true"`. Check that **Door UART connected** is on and **Door position** follows the door's native controls. The config also reads the operating mode, feature mask, indexed settings, firmware versions, and the reported trigger for observed openings. Each [documented feature flag](./PROTOCOL.md#52-complete-feature-mask) has a read-only binary sensor. The dusk and rain entities report controller settings; they do not measure light or detect rain. A reported RFID opening direction does not establish that a pet passed through.
 
 After confirming status reads on your hardware, set `petwalk_query_only: "false"` and rebuild to expose the Open/Close cover. Each action checks the current endpoint before sending at most one toggle. The cover retains its last endpoint during movement or a link loss; use **Door position** for live status. Settings are read-only.
 

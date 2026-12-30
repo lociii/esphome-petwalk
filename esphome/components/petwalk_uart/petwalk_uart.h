@@ -5,9 +5,11 @@
 #include <cstdint>
 #include <optional>
 #include <string>
+#include <utility>
 
 #include "esphome/components/uart/uart.h"
 #include "esphome/core/component.h"
+#include "esphome/core/helpers.h"
 
 namespace esphome::petwalk_uart {
 
@@ -16,6 +18,9 @@ class PetwalkUart : public Component, public uart::UARTDevice {
   void loop() override;
   void set_query_only(bool query_only) { this->query_only_ = query_only; }
   void request_position(bool open);
+  template<typename Callback> void add_on_feature_mask_change_callback(Callback &&callback) {
+    this->feature_mask_callbacks_.add(std::forward<Callback>(callback));
+  }
 
   bool online() const;
   int position() const;
@@ -58,6 +63,7 @@ class PetwalkUart : public Component, public uart::UARTDevice {
   void fail_request_(uint32_t now);
   void finish_request_(uint32_t now);
   void update_position_(uint32_t value, uint32_t now);
+  void update_feature_mask_(std::optional<uint32_t> feature_mask, uint32_t now);
   void poll_(uint32_t now);
   std::string decode_version_() const;
   std::optional<uint32_t> parameter_value_(size_t index) const;
@@ -76,6 +82,7 @@ class PetwalkUart : public Component, public uart::UARTDevice {
   Sample position_;
   Sample mode_;
   Sample features_;
+  LazyCallbackManager<void(std::optional<uint32_t>)> feature_mask_callbacks_;
   std::array<Sample, 11> parameters_;
   uint32_t last_position_poll_{0};
   uint32_t last_details_poll_{0};

@@ -58,7 +58,8 @@ const char *PetwalkUart::mode_text() const {
 }
 
 std::string PetwalkUart::features_text() const {
-  if (!this->online() || !this->features_.fresh(millis(), DETAILS_MAX_AGE_MS))
+  const uint32_t now = millis();
+  if (!this->position_.fresh(now, POSITION_MAX_AGE_MS) || !this->features_.fresh(now, DETAILS_MAX_AGE_MS))
     return "Unavailable";
   char text[11];
   std::snprintf(text, sizeof(text), "0x%08lX", static_cast<unsigned long>(*this->features_.value));
@@ -113,6 +114,10 @@ void PetwalkUart::loop() {
   const uint32_t now = millis();
   if (this->request_ && now - this->started_at_ >= RESPONSE_TIMEOUT_MS)
     this->fail_request_(now);
+
+  if (this->features_.value &&
+      (!this->position_.fresh(now, POSITION_MAX_AGE_MS) || !this->features_.fresh(now, DETAILS_MAX_AGE_MS)))
+    this->update_feature_mask_({}, now);
 
   const size_t available = this->available();
   for (size_t index = 0; index < available; index++) {
@@ -175,6 +180,7 @@ void PetwalkUart::fail_request_(uint32_t now) {
   switch (*this->request_) {
     case Request::POSITION:
       this->position_.value.reset();
+      this->update_feature_mask_({}, now);
       if (this->move_ == Move::CHECK_POSITION) {
         this->move_ = Move::IDLE;
         this->movement_status_ = "Position check failed";
@@ -184,7 +190,7 @@ void PetwalkUart::fail_request_(uint32_t now) {
       this->mode_.value.reset();
       break;
     case Request::FEATURES:
-      this->features_.value.reset();
+      this->update_feature_mask_({}, now);
       break;
     case Request::PARAMETER:
       this->parameters_[*this->argument_].value.reset();
@@ -238,7 +244,8 @@ void PetwalkUart::finish_request_(uint32_t now) {
         this->mode_ = {value, now};
         break;
       case Request::FEATURES:
-        this->features_ = {value, now};
+        if (this->position_.fresh(now, POSITION_MAX_AGE_MS))
+          this->update_feature_mask_(value, now);
         break;
       case Request::PARAMETER:
         this->parameters_[*this->argument_] = {value, now};
@@ -272,6 +279,13 @@ void PetwalkUart::finish_request_(uint32_t now) {
   }
   this->request_.reset();
   this->quiet_ms_ = 10;
+}
+
+void PetwalkUart::update_feature_mask_(std::optional<uint32_t> feature_mask, uint32_t now) {
+  const bool changed = this->features_.value != feature_mask;
+  this->features_ = {feature_mask, now};
+  if (changed)
+    this->feature_mask_callbacks_.call(feature_mask);
 }
 
 void PetwalkUart::update_position_(uint32_t value, uint32_t now) {

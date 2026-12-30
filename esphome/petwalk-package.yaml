@@ -29,6 +29,33 @@ petwalk_uart:
   id: ${id}
   uart_id: petwalk_bus
   query_only: ${petwalk_query_only}
+  on_feature_mask_change:
+    then:
+      - lambda: |-
+          id(petwalk_feature_mask).publish_state(id(${id}).features_text());
+          const auto publish_flag = [feature_mask](esphome::binary_sensor::BinarySensor *sensor,
+                                                   uint32_t mask, bool inverted = false) {
+            if (!feature_mask) {
+              sensor->invalidate_state();
+              return;
+            }
+            const bool bit_set = (*feature_mask & mask) != 0;
+            sensor->publish_state(bit_set != inverted);
+          };
+          publish_flag(id(petwalk_exit_permission), 0x0001);
+          publish_flag(id(petwalk_entry_permission), 0x0002);
+          publish_flag(id(petwalk_rfid_control), 0x0004);
+          publish_flag(id(petwalk_timer_enabled), 0x0008);
+          publish_flag(id(petwalk_rain_sensor_enabled), 0x0010);
+          publish_flag(id(petwalk_dusk_sensor_enabled), 0x0020);
+          publish_flag(id(petwalk_clock_12_hour), 0x0080);
+          // A set directional control bit means that control is disabled.
+          publish_flag(id(petwalk_rfid_entry_control), 0x0200, true);
+          publish_flag(id(petwalk_rfid_exit_control), 0x0400, true);
+          publish_flag(id(petwalk_dusk_entry_control), 0x1000, true);
+          publish_flag(id(petwalk_dusk_exit_control), 0x2000, true);
+          publish_flag(id(petwalk_rain_entry_control), 0x4000, true);
+          publish_flag(id(petwalk_rain_exit_control), 0x8000, true);
 
 cover:
   - platform: template
@@ -58,6 +85,45 @@ binary_sensor:
     device_class: connectivity
     entity_category: diagnostic
     lambda: return id(${id}).online();
+  - platform: template
+    name: Exit permission
+    id: petwalk_exit_permission
+  - platform: template
+    name: Entry permission
+    id: petwalk_entry_permission
+  - platform: template
+    name: RFID control
+    id: petwalk_rfid_control
+  - platform: template
+    name: RFID entry control
+    id: petwalk_rfid_entry_control
+  - platform: template
+    name: RFID exit control
+    id: petwalk_rfid_exit_control
+  - platform: template
+    name: Timer enabled
+    id: petwalk_timer_enabled
+  - platform: template
+    name: Rain sensor enabled
+    id: petwalk_rain_sensor_enabled
+  - platform: template
+    name: Rain entry control
+    id: petwalk_rain_entry_control
+  - platform: template
+    name: Rain exit control
+    id: petwalk_rain_exit_control
+  - platform: template
+    name: Dusk sensor enabled
+    id: petwalk_dusk_sensor_enabled
+  - platform: template
+    name: Dusk entry control
+    id: petwalk_dusk_entry_control
+  - platform: template
+    name: Dusk exit control
+    id: petwalk_dusk_exit_control
+  - platform: template
+    name: 12-hour clock
+    id: petwalk_clock_12_hour
 
 text_sensor:
   - platform: template
@@ -70,9 +136,9 @@ text_sensor:
     lambda: return std::string(id(${id}).mode_text());
   - platform: template
     name: Feature mask
+    id: petwalk_feature_mask
     entity_category: diagnostic
-    update_interval: 5s
-    lambda: return id(${id}).features_text();
+    update_interval: never
   - platform: template
     name: Entry start
     update_interval: 5s

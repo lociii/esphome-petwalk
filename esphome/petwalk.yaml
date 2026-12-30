@@ -10,6 +10,7 @@ packages:
   petwalk:
     url: https://github.com/lociii/esphome-petwalk.git
     ref: ${petwalk_ref}
+    refresh: always
     files: [esphome/petwalk-package.yaml]
 
 # add your usual stuff like the esphome, logger, api, etc nodes here
