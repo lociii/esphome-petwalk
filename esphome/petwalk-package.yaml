@@ -226,7 +226,6 @@ number:
     max_value: 99
     step: 1
     mode: box
-    unit_of_measurement: "%"
     update_interval: 1s
     lambda: return id(${id}).parameter(0x05);
     set_action:

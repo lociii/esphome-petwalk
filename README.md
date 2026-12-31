@@ -70,6 +70,10 @@ The **12-hour clock flag** control verifies the flag only. Some firmware may req
 
 The cover sends at most one toggle per action after checking the current endpoint. It retains its last endpoint during movement or a link loss; use **Door position** for live status.
 
+## What it looks like
+
+![petWALK controls in Home Assistant](./screenshot.png)
+
 ## Legal remarks
 
 As of 2026-12-27
