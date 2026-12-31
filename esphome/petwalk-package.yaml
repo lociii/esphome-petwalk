@@ -2,7 +2,6 @@ substitutions:
   petwalk_ref: main
   petwalk_rx_pin: GPIO44
   petwalk_tx_pin: GPIO43
-  petwalk_query_only: "true"
 
 esphome:
   min_version: 2026.12.0
@@ -13,6 +12,7 @@ external_components:
       url: https://github.com/lociii/esphome-petwalk.git
       ref: ${petwalk_ref}
       path: esphome/components
+    refresh: always
     components: [petwalk_uart]
 
 uart:
@@ -28,43 +28,268 @@ uart:
 petwalk_uart:
   id: ${id}
   uart_id: petwalk_bus
-  query_only: ${petwalk_query_only}
   on_feature_mask_change:
     then:
       - lambda: |-
           id(petwalk_feature_mask).publish_state(id(${id}).features_text());
-          const auto publish_flag = [feature_mask](esphome::binary_sensor::BinarySensor *sensor,
-                                                   uint32_t mask, bool inverted = false) {
-            if (!feature_mask) {
-              sensor->invalidate_state();
-              return;
-            }
-            const bool bit_set = (*feature_mask & mask) != 0;
-            sensor->publish_state(bit_set != inverted);
+          if (!feature_mask)
+            return;
+
+          const auto publish_flag = [flags = *feature_mask](esphome::switch_::Switch *control,
+                                                             uint32_t mask, bool inverted = false) {
+            const bool enabled = ((flags & mask) != 0) != inverted;
+            control->publish_state(enabled);
           };
-          publish_flag(id(petwalk_exit_permission), 0x0001);
-          publish_flag(id(petwalk_entry_permission), 0x0002);
-          publish_flag(id(petwalk_rfid_control), 0x0004);
-          publish_flag(id(petwalk_timer_enabled), 0x0008);
-          publish_flag(id(petwalk_rain_sensor_enabled), 0x0010);
-          publish_flag(id(petwalk_dusk_sensor_enabled), 0x0020);
-          publish_flag(id(petwalk_clock_12_hour), 0x0080);
-          // A set directional control bit means that control is disabled.
-          publish_flag(id(petwalk_rfid_entry_control), 0x0200, true);
-          publish_flag(id(petwalk_rfid_exit_control), 0x0400, true);
-          publish_flag(id(petwalk_dusk_entry_control), 0x1000, true);
-          publish_flag(id(petwalk_dusk_exit_control), 0x2000, true);
-          publish_flag(id(petwalk_rain_entry_control), 0x4000, true);
-          publish_flag(id(petwalk_rain_exit_control), 0x8000, true);
+          publish_flag(id(petwalk_set_exit_permission), 0x0001);
+          publish_flag(id(petwalk_set_entry_permission), 0x0002);
+          publish_flag(id(petwalk_set_rfid_control), 0x0004);
+          publish_flag(id(petwalk_set_rfid_entry_control), 0x0200, true);
+          publish_flag(id(petwalk_set_rfid_exit_control), 0x0400, true);
+          publish_flag(id(petwalk_set_timer_enabled), 0x0008);
+          publish_flag(id(petwalk_set_rain_sensor_enabled), 0x0010);
+          publish_flag(id(petwalk_set_rain_entry_control), 0x4000, true);
+          publish_flag(id(petwalk_set_rain_exit_control), 0x8000, true);
+          publish_flag(id(petwalk_set_dusk_sensor_enabled), 0x0020);
+          publish_flag(id(petwalk_set_dusk_entry_control), 0x1000, true);
+          publish_flag(id(petwalk_set_dusk_exit_control), 0x2000, true);
+          publish_flag(id(petwalk_set_clock_12_hour), 0x0080);
+
+switch:
+  - platform: template
+    name: Operating mode
+    restore_mode: DISABLED
+    lambda: return id(${id}).mode_enabled();
+    turn_on_action:
+      - lambda: id(${id}).request_mode(true);
+    turn_off_action:
+      - lambda: id(${id}).request_mode(false);
+  - platform: template
+    name: Exit permission
+    id: petwalk_set_exit_permission
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0001, true);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0001, false);
+  - platform: template
+    name: Entry permission
+    id: petwalk_set_entry_permission
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0002, true);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0002, false);
+  - platform: template
+    name: RFID control
+    id: petwalk_set_rfid_control
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0004, true);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0004, false);
+  - platform: template
+    name: RFID entry control
+    id: petwalk_set_rfid_entry_control
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0200, false);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0200, true);
+  - platform: template
+    name: RFID exit control
+    id: petwalk_set_rfid_exit_control
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0400, false);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0400, true);
+  - platform: template
+    name: Timer enabled
+    id: petwalk_set_timer_enabled
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0008, true);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0008, false);
+  - platform: template
+    name: Rain sensor enabled
+    id: petwalk_set_rain_sensor_enabled
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0010, true);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0010, false);
+  - platform: template
+    name: Rain entry control
+    id: petwalk_set_rain_entry_control
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x4000, false);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x4000, true);
+  - platform: template
+    name: Rain exit control
+    id: petwalk_set_rain_exit_control
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x8000, false);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x8000, true);
+  - platform: template
+    name: Dusk sensor enabled
+    id: petwalk_set_dusk_sensor_enabled
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0020, true);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0020, false);
+  - platform: template
+    name: Dusk entry control
+    id: petwalk_set_dusk_entry_control
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x1000, false);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x1000, true);
+  - platform: template
+    name: Dusk exit control
+    id: petwalk_set_dusk_exit_control
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x2000, false);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x2000, true);
+  - platform: template
+    name: 12-hour clock
+    id: petwalk_set_clock_12_hour
+    restore_mode: DISABLED
+    turn_on_action:
+      - lambda: id(${id}).request_feature(0x0080, true);
+    turn_off_action:
+      - lambda: id(${id}).request_feature(0x0080, false);
+
+number:
+  - platform: template
+    name: Dusk sensitivity
+    min_value: 15
+    max_value: 87
+    step: 1
+    mode: box
+    update_interval: 1s
+    lambda: return id(${id}).parameter(0x00);
+    set_action:
+      - lambda: id(${id}).request_parameter(0x00, x);
+  - platform: template
+    name: Opening duration
+    min_value: 2
+    max_value: 99
+    step: 1
+    mode: box
+    unit_of_measurement: s
+    update_interval: 1s
+    lambda: return id(${id}).parameter(0x01);
+    set_action:
+      - lambda: id(${id}).request_parameter(0x01, x);
+  - platform: template
+    name: Inside motion sensitivity
+    min_value: 0
+    max_value: 99
+    step: 1
+    mode: box
+    update_interval: 1s
+    lambda: return id(${id}).parameter(0x02);
+    set_action:
+      - lambda: id(${id}).request_parameter(0x02, x);
+  - platform: template
+    name: Outside motion sensitivity
+    min_value: 0
+    max_value: 99
+    step: 1
+    mode: box
+    update_interval: 1s
+    lambda: return id(${id}).parameter(0x03);
+    set_action:
+      - lambda: id(${id}).request_parameter(0x03, x);
+  - platform: template
+    name: Rain sensitivity
+    min_value: 0
+    max_value: 99
+    step: 1
+    mode: box
+    update_interval: 1s
+    lambda: return id(${id}).parameter(0x04);
+    set_action:
+      - lambda: id(${id}).request_parameter(0x04, x);
+  - platform: template
+    name: Opening angle
+    min_value: 2
+    max_value: 99
+    step: 1
+    mode: box
+    unit_of_measurement: "%"
+    update_interval: 1s
+    lambda: return id(${id}).parameter(0x05);
+    set_action:
+      - lambda: id(${id}).request_parameter(0x05, x);
+  - platform: template
+    name: Sound level
+    min_value: 0
+    max_value: 4
+    step: 1
+    mode: box
+    update_interval: 1s
+    lambda: return id(${id}).parameter(0x0A);
+    set_action:
+      - lambda: id(${id}).request_parameter(0x0A, x);
+
+datetime:
+  - platform: template
+    type: time
+    name: Entry start
+    update_interval: 1s
+    lambda: return id(${id}).schedule_value(0x06);
+    set_action:
+      - lambda: id(${id}).request_schedule(0x06, x);
+  - platform: template
+    type: time
+    name: Entry end
+    update_interval: 1s
+    lambda: return id(${id}).schedule_value(0x07);
+    set_action:
+      - lambda: id(${id}).request_schedule(0x07, x);
+  - platform: template
+    type: time
+    name: Exit start
+    update_interval: 1s
+    lambda: return id(${id}).schedule_value(0x08);
+    set_action:
+      - lambda: id(${id}).request_schedule(0x08, x);
+  - platform: template
+    type: time
+    name: Exit end
+    update_interval: 1s
+    lambda: return id(${id}).schedule_value(0x09);
+    set_action:
+      - lambda: id(${id}).request_schedule(0x09, x);
+
+time:
+  - platform: homeassistant
+    id: petwalk_clock_time
+
+button:
+  - platform: template
+    name: Synchronize door clock
+    on_press:
+      - lambda: id(${id}).request_clock(id(petwalk_clock_time).now());
 
 cover:
   - platform: template
     name: None  # this is intentional to force Home Assistant to use this as the primary entity of the device
     device_class: door
-    internal: ${petwalk_query_only}
     optimistic: false
     assumed_state: true
     restore_mode: NO_RESTORE
+    has_position: false
     lambda: |-
       switch (id(${id}).position()) {
         case 0:
@@ -78,6 +303,8 @@ cover:
       - lambda: id(${id}).request_position(true);
     close_action:
       - lambda: id(${id}).request_position(false);
+    toggle_action:
+      - lambda: id(${id}).request_toggle();
 
 binary_sensor:
   - platform: template
@@ -85,76 +312,18 @@ binary_sensor:
     device_class: connectivity
     entity_category: diagnostic
     lambda: return id(${id}).online();
-  - platform: template
-    name: Exit permission
-    id: petwalk_exit_permission
-  - platform: template
-    name: Entry permission
-    id: petwalk_entry_permission
-  - platform: template
-    name: RFID control
-    id: petwalk_rfid_control
-  - platform: template
-    name: RFID entry control
-    id: petwalk_rfid_entry_control
-  - platform: template
-    name: RFID exit control
-    id: petwalk_rfid_exit_control
-  - platform: template
-    name: Timer enabled
-    id: petwalk_timer_enabled
-  - platform: template
-    name: Rain sensor enabled
-    id: petwalk_rain_sensor_enabled
-  - platform: template
-    name: Rain entry control
-    id: petwalk_rain_entry_control
-  - platform: template
-    name: Rain exit control
-    id: petwalk_rain_exit_control
-  - platform: template
-    name: Dusk sensor enabled
-    id: petwalk_dusk_sensor_enabled
-  - platform: template
-    name: Dusk entry control
-    id: petwalk_dusk_entry_control
-  - platform: template
-    name: Dusk exit control
-    id: petwalk_dusk_exit_control
-  - platform: template
-    name: 12-hour clock
-    id: petwalk_clock_12_hour
 
 text_sensor:
   - platform: template
     name: Door position
+    entity_category: diagnostic
     update_interval: 1s
     lambda: return std::string(id(${id}).position_text());
-  - platform: template
-    name: Operating mode
-    update_interval: 2s
-    lambda: return std::string(id(${id}).mode_text());
   - platform: template
     name: Feature mask
     id: petwalk_feature_mask
     entity_category: diagnostic
     update_interval: never
-  - platform: template
-    name: Entry start
-    update_interval: 5s
-    lambda: return id(${id}).schedule_time(0x06);
-  - platform: template
-    name: Entry end
-    update_interval: 5s
-    lambda: return id(${id}).schedule_time(0x07);
-  - platform: template
-    name: Exit start
-    update_interval: 5s
-    lambda: return id(${id}).schedule_time(0x08);
-  - platform: template
-    name: Exit end
-    update_interval: 5s
-    lambda: return id(${id}).schedule_time(0x09);
   - platform: template
     name: Bootloader version
     entity_category: diagnostic
@@ -182,48 +351,15 @@ text_sensor:
   - platform: template
     name: Last movement request
     entity_category: diagnostic
-    internal: ${petwalk_query_only}
     update_interval: 1s
     lambda: return std::string(id(${id}).movement_status());
+  - platform: template
+    name: Last setting request
+    entity_category: diagnostic
+    update_interval: 1s
+    lambda: return std::string(id(${id}).setting_status());
 
 sensor:
-  - platform: template
-    name: Dusk sensitivity
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: return id(${id}).parameter(0x00);
-  - platform: template
-    name: Opening duration
-    unit_of_measurement: s
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: return id(${id}).parameter(0x01);
-  - platform: template
-    name: Inside motion sensitivity
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: return id(${id}).parameter(0x02);
-  - platform: template
-    name: Outside motion sensitivity
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: return id(${id}).parameter(0x03);
-  - platform: template
-    name: Rain sensitivity
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: return id(${id}).parameter(0x04);
-  - platform: template
-    name: Opening angle setting
-    unit_of_measurement: "%"
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: return id(${id}).parameter(0x05);
-  - platform: template
-    name: Sound level
-    accuracy_decimals: 0
-    update_interval: 5s
-    lambda: return id(${id}).parameter(0x0A);
   - platform: template
     name: UART errors since boot
     entity_category: diagnostic

@@ -6,7 +6,6 @@ from esphome.const import CONF_ID
 
 DEPENDENCIES = ["uart"]
 
-CONF_QUERY_ONLY = "query_only"
 CONF_ON_FEATURE_MASK_CHANGE = "on_feature_mask_change"
 
 petwalk_ns = cg.esphome_ns.namespace("petwalk_uart")
@@ -16,7 +15,6 @@ CONFIG_SCHEMA = (
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(PetwalkUart),
-            cv.Optional(CONF_QUERY_ONLY, default=True): cv.boolean,
             cv.Optional(CONF_ON_FEATURE_MASK_CHANGE): automation.validate_automation(),
         }
     )
@@ -39,7 +37,6 @@ async def to_code(config):
     door = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(door, config)
     await uart.register_uart_device(door, config)
-    cg.add(door.set_query_only(config[CONF_QUERY_ONLY]))
     for action in config.get(CONF_ON_FEATURE_MASK_CHANGE, []):
         await automation.build_callback_automation(
             door,

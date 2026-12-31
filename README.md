@@ -47,7 +47,6 @@ substitutions:
   petwalk_ref: main
   petwalk_rx_pin: GPIO43
   petwalk_tx_pin: GPIO44
-  petwalk_query_only: "true"
 
 packages:
   petwalk:
@@ -61,9 +60,15 @@ Set `petwalk_ref` to a tag or commit that contains the package to pin both the Y
 
 With the original petWALK.control disconnected, connect door data pin 3 (TX) to ESP32 GPIO44 (RX), data pin 4 (RX) to GPIO43 (TX), and data pin 2 (GND) to ESP32 GND. Check the [connector orientation and power notes](./PROTOCOL.md#1-hardware-and-connector-pinout) first. Use a regulated supply; the door's 24 V must never go directly to the ESP32.
 
-Start with `petwalk_query_only: "true"`. Check that **Door UART connected** is on and **Door position** follows the door's native controls. The config also reads the operating mode, feature mask, indexed settings, firmware versions, and the reported trigger for observed openings. Each [documented feature flag](./PROTOCOL.md#52-complete-feature-mask) has a read-only binary sensor. The dusk and rain entities report controller settings; they do not measure light or detect rain. A reported RFID opening direction does not establish that a pet passed through.
+Check that **Door UART connected** is on and **Door position** follows the door's native controls. The dusk and rain controls change settings; they do not measure light or detect rain. A reported RFID opening direction does not establish that a pet passed through.
 
-After confirming status reads on your hardware, set `petwalk_query_only: "false"` and rebuild to expose the Open/Close cover. Each action checks the current endpoint before sending at most one toggle. The cover retains its last endpoint during movement or a link loss; use **Door position** for live status. Settings are read-only.
+The Open/Close cover and controls are available as soon as the device is added. They read the current value before writing and verify changes by reading them back. Setting switches retain the last confirmed state during a UART outage; **Door UART connected** indicates whether the door is responding. Use **Last setting request** to check the result before changing another setting. Schedule controls accept whole minutes; set seconds to `00`.
+
+**Synchronize door clock** sends Home Assistant time as local seconds since midnight when pressed. If ESPHome's inferred timezone differs from the door's, set `timezone` on the `petwalk_clock_time` time source. **Last setting request** reports the acknowledgment; check the door display because the protocol has no confirmed clock readback.
+
+The **12-hour clock flag** control verifies the flag only. Some firmware may require an additional step to update the physical display.
+
+The cover sends at most one toggle per action after checking the current endpoint. It retains its last endpoint during movement or a link loss; use **Door position** for live status.
 
 ## Legal remarks
 

@@ -3,7 +3,6 @@ substitutions:
   petwalk_ref: main
   petwalk_rx_pin: GPIO44
   petwalk_tx_pin: GPIO43
-  petwalk_query_only: "true"
 
 packages:
   # put other packages here if you want to use them
